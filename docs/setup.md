@@ -2,7 +2,7 @@
 
 ## Preview sample events
 
-1. Install the free [Lively Wallpaper](https://github.com/lively-community/lively#download) and open it.
+1. Download and run the [free GitHub installer for Lively Wallpaper v2.2.1.0](https://github.com/lively-community/lively/releases/download/v2.2.1.0/lively_setup_x86_full_v2210.exe), then open Lively. This open-source release requires no subscription. The Microsoft Store edition may show an offer for its premium wallpaper gallery. [Lively's explanation of the Store offer](https://github.com/lively-community/lively/issues/3332)
 2. In Lively, choose **Add Wallpaper** (**+**), then **Browse**, and select [app/index.html](../app/index.html). Name it **Calendar Wallpaper – Sample** if prompted, then select it in the Library.
 3. Press **Win+D** to show the desktop. Check that the week fills the screen, desktop icons stay visible, and any normal app window opens in front of the wallpaper. Today should be highlighted and the clock should show WIB.
 
