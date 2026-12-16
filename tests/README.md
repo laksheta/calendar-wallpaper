@@ -13,3 +13,18 @@ Display a read-only Monday–Sunday week with example events in WIB. The sample 
 | [Import the HTML into Lively](../docs/setup.md) and press **Win+D**. Open and minimize a normal window. | Calendar sits behind desktop icons and normal windows. It remains visible when showing the desktop. | Pending on a Windows desktop with Lively installed. |
 
 Browser checks ran on 17 December 2026.
+
+## Live sync and sign-in
+
+From the repository root after installing the dependencies, run the repeatable iCal and local server checks.
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+| Check | Expected result | Actual result |
+| --- | --- | --- |
+| Run the Python suite above. | Correct WIB conversion and week bounds, all-day and multi-day events, recurring instances with edits and cancellations, cached events on feed failure, and loopback routes. | All seven passed with Python 3.14 on Windows on 17 December 2026. |
+| Open the loopback wallpaper in Edge with two fixture iCal feeds. Edit a title, make the other feed fail, then restore it. Interrupt and restore the browser's connection to the local server. | Two colors and WIB times render, the edit appears without a reload, the failing calendar stays visible as cached, and polling recovers. | Passed in Edge with two local HTTP fixture feeds on 17 December 2026. |
+| [Connect both private Google feeds](../docs/setup.md#connect-google-calendar). | Events appear for both calendars, and the footer shows **Synced at**. | Pending with the user's two private feeds. |
+| [Add the Startup shortcut](../docs/setup.md#start-at-windows-sign-in), sign out and back in, and press **Win+D**. | The loopback server starts first and Lively restores the wallpaper. Icons remain visible and normal windows open in front. | Created a test shortcut and verified the quiet launcher started the server and logged missing Lively. Windows sign-in, Lively restoration, and desktop layering are pending. |

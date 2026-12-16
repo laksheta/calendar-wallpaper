@@ -7,3 +7,46 @@
 3. Press **Win+D** to show the desktop. Check that the week fills the screen, desktop icons stay visible, and any normal app window opens in front of the wallpaper. Today should be highlighted and the clock should show WIB.
 
 You can also open `app/index.html` directly in Edge. The sample uses the current Jakarta week and runs offline without Python or calendar configuration. Lively's Windows 11 web player uses WebView2. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
+
+## Connect Google Calendar
+
+1. In Google Calendar on the web, open **Settings** and select your Personal calendar under **Settings for my calendars**. Open **Integrate calendar** and copy the **Secret address in iCal format**. Repeat for `c-l`. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)
+2. From the repository root in PowerShell, copy the example configuration and open the local copy.
+
+   ```powershell
+   Copy-Item app\calendars.example.json app\calendars.local.json
+   notepad app\calendars.local.json
+   ```
+
+   Replace both placeholders with the corresponding URLs, keeping the quotation marks. Keep the URLs in `app/calendars.local.json`, which Git ignores. The local page receives the event titles and times from Python. Python keeps downloaded calendar data in memory.
+3. Use Python 3.14 and run these commands from the repository root. If `.venv` already exists, start with the second command. [Python for Windows](https://www.python.org/downloads/windows/)
+
+   ```powershell
+   py -3.14 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+   .\.venv\Scripts\python.exe app\sync.py
+   ```
+
+4. Leave that PowerShell window open and visit [the local wallpaper](http://127.0.0.1:8765/) in Edge. Check for an event from each calendar and a **Synced at** message. Without a local configuration file, the server displays the sample.
+5. In Lively, choose **Add Wallpaper** (**+**), enter `http://127.0.0.1:8765/`, and select the new entry on the laptop display. Use this entry for the live agenda. Lively renders it behind the desktop icons, with app windows in front. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
+
+Continue editing events in Google Calendar. The sync process fetches both feeds on launch and every five minutes. The wallpaper checks the local service every 30 seconds. If a feed fails after a successful refresh, its events remain visible with a **cached** label while the process retries. If Google has yet to update the iCal feed, the next refresh can still return the previous version.
+
+## Start at Windows sign-in
+
+1. Apply the live `http://127.0.0.1:8765/` wallpaper in Lively first. Turn off Lively's own startup entry under **Windows Settings → Apps → Startup** so the shortcut can start the local server before opening Lively. Stop the manually launched Python process with **Ctrl+C**.
+2. From the repository root in PowerShell, run this once to create a shortcut in your user Startup folder. It uses the quiet Python launcher and starts Lively from the Start menu registration.
+
+   ```powershell
+   $repo = (Get-Location).Path
+   $startup = [Environment]::GetFolderPath('Startup')
+   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $startup 'Calendar Wallpaper.lnk'))
+   $shortcut.TargetPath = Join-Path $repo '.venv\Scripts\pythonw.exe'
+   $shortcut.Arguments = '"' + (Join-Path $repo 'app\sync.py') + '" --start-lively'
+   $shortcut.WorkingDirectory = $repo
+   $shortcut.Save()
+   ```
+
+3. Sign out and back in, then press **Win+D**. If the wallpaper is missing, check `app/.local/sync.log` and confirm the local page opens in Edge. If the log says Lively was not found, open Lively from Start and check that its Start menu entry is named **Lively Wallpaper**.
+
+To remove automatic startup, open **Win+R → `shell:startup`** and delete **Calendar Wallpaper**. For the standalone sample, use the **Lively Wallpaper** toggle under **Windows Settings → Apps → Startup**. [Microsoft's guide to startup apps](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
