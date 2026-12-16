@@ -1,7 +1,7 @@
-"""Check the rolling timeline in Microsoft Edge with synthetic events."""
+"""Check the timeline and full-day agendas in Edge with synthetic events."""
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -24,6 +24,7 @@ def check_sample(page, screenshot):
     expect(page.locator(".today-all-day")).to_contain_text("Renew library card")
     expect(page.locator(".today-later")).to_contain_text("Later today · 21:00")
     expect(page.locator(".today-later")).to_contain_text("Read")
+    expect(page.locator(".day").nth(4).locator(".events .event:visible")).to_have_count(14)
 
     handoff = page.locator(".timeline-event", has_text="Design handoff")
     check_in = page.locator(".timeline-event", has_text="Team check-in")
@@ -47,6 +48,48 @@ def check_sample(page, screenshot):
     expect(gym).to_have_css("top", "0px")
     remaining = gym.evaluate("card => parseFloat(card.style.getPropertyValue('--event-height'))")
     assert abs(remaining - 100 * 75 / 360) < 0.01
+
+
+def check_full_agenda(page):
+    page.clock.install(time=datetime.fromisoformat("2026-12-17T14:26:00+07:00"))
+    first = datetime.fromisoformat("2026-12-18T06:00:00+07:00")
+    events = []
+    for index in range(40):
+        start = first + timedelta(minutes=25 * index)
+        events.append({"day": "2026-12-18", "time": start.strftime("%H:%M"), "start": start.isoformat(),
+                       "end": (start + timedelta(minutes=20)).isoformat(),
+                       "calendar": "personal" if index % 2 else "c-l", "title": f"Task {index + 1:02}"})
+
+    def serve(route):
+        if route.request.url.endswith("/api/week"):
+            route.fulfill(json={"mode": "live", "weekStart": "2026-12-14", "events": events,
+                                "sources": {"personal": {"state": "synced", "updated": first.isoformat()}}})
+        else:
+            route.fulfill(path=HTML, content_type="text/html")
+
+    page.route("http://127.0.0.1:6876/**", serve)
+    page.goto("http://127.0.0.1:6876/")
+    agenda = page.locator(".day").nth(4).locator(".events")
+    cards = agenda.locator(".event")
+    expect(cards).to_have_count(40)
+    expect(cards.last).to_have_attribute("title", "22:15 · Task 40")
+    first_card = cards.first.element_handle()
+    set_time(page, "2026-12-17T14:27:00+07:00")
+    expect(page.locator(".timeline-range")).to_have_text("14:27–20:27")
+    assert first_card.evaluate("card => card.isConnected")
+
+    for width, height in ((1440, 900), (1280, 720), (1024, 576)):
+        page.set_viewport_size({"width": width, "height": height})
+        expect(agenda.locator(".event:visible")).to_have_count(40)
+        page.wait_for_function("""() => {
+          const agenda = document.querySelectorAll('.day')[4].querySelector('.events');
+          const list = agenda.getBoundingClientRect();
+          const boxes = [...agenda.querySelectorAll('.event')].map(card => card.getBoundingClientRect());
+          return boxes.every(box => box.top >= list.top && box.bottom <= list.bottom + 1 && box.height >= 8)
+            && boxes.every(box => Math.abs(box.height - boxes[0].height) < 0.1)
+            && new Set(boxes.map(box => box.left)).size === 2;
+        }""")
+        assert page.evaluate("document.documentElement.scrollHeight === innerHeight && document.documentElement.scrollWidth === innerWidth")
 
 
 def check_midnight(page):
@@ -92,13 +135,13 @@ def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge")
         errors = []
-        for check in (lambda page: check_sample(page, args.screenshot), check_midnight):
+        for check in (lambda page: check_sample(page, args.screenshot), check_full_agenda, check_midnight):
             page = browser.new_page(viewport={"width": 1440, "height": 900}, timezone_id="America/Los_Angeles")
             page.on("pageerror", lambda error: errors.append(str(error)))
             check(page)
             page.close()
         assert not errors, errors
-    print("Edge timeline checks passed.")
+    print("Edge timeline and full-day agenda checks passed.")
 
 
 if __name__ == "__main__":
