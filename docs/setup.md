@@ -8,6 +8,8 @@
 
 You can also open `app/index.html` directly in Edge. The sample uses the current Jakarta week and runs offline without Python or calendar configuration. Lively's Windows 11 web player uses WebView2. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
 
+Today shows a rolling six-hour timeline in WIB. Finished events drop out and upcoming events slide into view as the clock advances. Blocks are sized by the portion of each event inside the window, and overlapping events sit side by side. All-day events sit above the timeline. The row below the timeline shows the next event outside the window when one is available. The other days show their usual event lists.
+
 ## Connect Google Calendar
 
 1. In Google Calendar on the web, open **Settings** and select your main calendar under **Settings for my calendars**. Google may list it under your name or email address. Open **Integrate calendar** and copy the **Secret address in iCal format** for the `personal` entry in your local config. Repeat for `c-l`. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)

@@ -62,6 +62,17 @@ SUMMARY:Explicit time zone""",
             ("Explicit time zone", "2026-12-15", "00:30"),
         })
 
+    def test_timeline_retains_duration_across_midnight(self):
+        data = feed("""UID:late
+DTSTART:20261214T160000Z
+DURATION:PT90M
+SUMMARY:Late event""")
+        cards = sync.project_events(data, "c-l", date(2026, 12, 14), date(2026, 12, 21))
+        self.assertEqual([card["time"] for card in cards], ["23:00", "Continues"])
+        for card in cards:
+            self.assertEqual(card["start"], "2026-12-14T23:00:00+07:00")
+            self.assertEqual(card["end"], "2026-12-15T00:30:00+07:00")
+
     def test_recurring_excluded_moved_and_cancelled_instances(self):
         cards = self.project(
             """UID:recurring
@@ -93,6 +104,18 @@ STATUS:CANCELLED""",
 
 
 class LocalSyncTests(unittest.TestCase):
+    def test_sunday_timeline_can_read_monday_events(self):
+        feeds = sync.CalendarSync({"personal": "one"})
+        monday = sync.week_start(datetime.now(sync.WIB))
+        next_monday = (monday + sync.WEEK).strftime("%Y%m%d")
+        data = feed(f"UID:next\nDTSTART:{next_monday}T180000\nDURATION:PT1H\nSUMMARY:Monday event")
+        with patch.object(sync, "download_feed", return_value=data):
+            feeds.refresh()
+        sunday = datetime.combine(monday + 6 * sync.DAY, datetime.min.time(), sync.WIB)
+        snapshot = feeds.snapshot(sunday)
+        self.assertEqual(snapshot["events"], [])
+        self.assertEqual([card["title"] for card in snapshot["nextDayEvents"]], ["Monday event"])
+
     def test_replaces_events_and_keeps_other_feed_on_failure(self):
         feeds = sync.CalendarSync({"personal": "one", "c-l": "two"})
         now = datetime.now(sync.WIB)

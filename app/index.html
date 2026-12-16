@@ -76,7 +76,7 @@
     #clock-date { margin-top: 7px; color: var(--muted); font-size: clamp(11px, 1.1vw, 15px); }
     .week {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: var(--week-columns, repeat(7, minmax(0, 1fr)));
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: clamp(12px, 1.5vw, 23px);
@@ -167,6 +167,69 @@
       font-size: clamp(9px, 0.95vw, 13px);
       line-height: 1.1;
     }
+    .today-body {
+      --axis-width: clamp(30px, 3.4vw, 48px);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(5px, 1.05vh, 11px);
+      min-height: 0;
+      padding: clamp(9px, 1.55vh, 16px) clamp(6px, 1.15vw, 17px);
+    }
+    .timeline-heading, .today-all-day, .later-caption {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+      font-size: clamp(9px, 0.96vw, 14px);
+    }
+    .timeline-heading { justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; }
+    .timeline-heading h3 { margin: 0; color: var(--today); font-size: inherit; font-weight: 650; }
+    .timeline-range, .timeline-tick, .later-caption { font-variant-numeric: tabular-nums; }
+    .today-all-day { padding-left: 6px; border-left: 2px solid var(--accent); }
+    .today-all-day span:first-child { white-space: nowrap; color: var(--accent); }
+    .today-all-day span:last-child, .later-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .timeline { position: relative; flex: 1; min-height: 0; }
+    .timeline-tick {
+      position: absolute;
+      inset-inline: 0;
+      color: var(--muted);
+      font-size: clamp(8px, 0.79vw, 12px);
+      line-height: 1;
+    }
+    .timeline-tick::after {
+      content: '';
+      position: absolute;
+      inset-inline: var(--axis-width) 0;
+      border-top: 1px solid #43516a;
+    }
+    .timeline-tick span { position: absolute; transform: translateY(-45%); }
+    .timeline-tick.now { color: var(--today); font-weight: 650; }
+    .timeline-tick.now span { transform: translateY(0); }
+    .timeline-tick.now::after { border-color: #7e8aba; }
+    .timeline-track { position: absolute; inset: 0 0 0 var(--axis-width); overflow: hidden; }
+    .timeline-event {
+      position: absolute;
+      top: var(--event-top);
+      height: var(--event-height);
+      left: var(--event-left);
+      width: calc(var(--event-width) - 3px);
+      min-height: 2px;
+      align-content: start;
+      gap: 2px;
+      padding: 4px clamp(3px, 0.48vw, 7px);
+      border-radius: 3px;
+    }
+    .timeline-event .event-time { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .timeline-event .event-title { font-size: clamp(9px, 0.98vw, 14px); }
+    .timeline-event.short { align-content: center; padding-block: 0; }
+    .timeline-event.short .event-time { display: none; }
+    .timeline-event.short .event-title { -webkit-line-clamp: 1; }
+    .timeline-event.instant { min-height: 3px; padding: 0; background: var(--accent); }
+    .timeline-empty { position: absolute; top: 8px; left: 0; padding: 2px 6px; background: #263047; }
+    .today-later { min-height: 26px; padding-top: 5px; border-top: 1px solid #43516a; }
+    .today-later:empty { border-color: transparent; }
+    .later-caption { column-gap: 5px; row-gap: 2px; flex-wrap: wrap; }
+    .later-title { margin-top: 2px; color: var(--accent); font-size: clamp(9px, 0.97vw, 14px); }
     footer { align-items: center; color: var(--muted); font-size: clamp(10px, 1.05vw, 15px); }
     .legend { display: flex; flex: none; gap: clamp(10px, 2vw, 33px); }
     .legend span { display: inline-flex; align-items: center; gap: 8px; }
@@ -185,6 +248,9 @@
       .day-head { padding-inline: 4px; }
       .day-label { letter-spacing: 0; }
       .events { padding-inline: 2px; }
+      .today-body { --axis-width: 22px; padding-inline: 3px; }
+      .timeline-tick { font-size: 7px; }
+      .timeline-event { width: calc(var(--event-width) - 1px); }
     }
   </style>
 </head>
@@ -208,6 +274,10 @@
   </main>
   <script>
     const TIME_ZONE = 'Asia/Jakarta';
+    const MINUTE = 60000;
+    const HOUR = 60 * MINUTE;
+    const DAY = 24 * HOUR;
+    const WINDOW = 6 * HOUR;
     const jakartaDate = new Intl.DateTimeFormat('en-CA', {
       timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
     });
@@ -226,7 +296,8 @@
     let lastResponse;
     let offline = false;
     let loading = false;
-    let renderedDate;
+    let renderedMinute;
+    let renderedWeek;
 
     function dateKey(date) {
       return date.toISOString().slice(0, 10);
@@ -243,23 +314,33 @@
     }
 
     function sampleEvents(days) {
-      return [
+      const entries = [
         [0, 'personal', '', 'Meal prep'],
-        [0, 'work', '09:00', 'Weekly planning'],
-        [0, 'personal', '18:30', 'Evening walk'],
-        [1, 'work', '10:00', 'Project review'],
-        [1, 'personal', '19:00', 'Guitar practice'],
+        [0, 'work', '09:00', 'Weekly planning', 60],
+        [0, 'personal', '18:30', 'Evening walk', 45],
+        [1, 'work', '10:00', 'Project review', 60],
+        [1, 'personal', '19:00', 'Guitar practice', 90],
         [2, 'work', '', 'Feedback due'],
-        [2, 'work', '13:30', 'Focus block'],
-        [3, 'work', '09:30', 'Team check-in'],
-        [3, 'personal', '12:15', 'Lunch with Mira'],
-        [3, 'work', '15:00', 'Design handoff'],
-        [3, 'personal', '18:00', 'Gym'],
-        [4, 'work', '10:30', 'Weekly wrap-up'],
-        [4, 'personal', '19:30', 'Dinner out'],
-        [5, 'personal', '08:00', 'Morning ride'],
-        [5, 'personal', '16:00', 'Groceries'],
-      ].map(([offset, calendar, time, title]) => ({ day: dateKey(days[offset]), calendar, time, title }));
+        [2, 'work', '13:30', 'Focus block', 90],
+        [3, 'personal', '', 'Renew library card'],
+        [3, 'personal', '12:15', 'Lunch with Mira', 60],
+        [3, 'work', '15:00', 'Design handoff', 60],
+        [3, 'work', '15:30', 'Team check-in', 30],
+        [3, 'personal', '18:00', 'Gym', 90],
+        [3, 'personal', '21:00', 'Read', 30],
+        [4, 'work', '10:30', 'Weekly wrap-up', 60],
+        [4, 'personal', '19:30', 'Dinner out', 120],
+        [5, 'personal', '08:00', 'Morning ride', 120],
+        [5, 'personal', '16:00', 'Groceries', 30],
+      ];
+      const nextMonday = entries.filter(([offset]) => offset === 0).map(([, ...event]) => [7, ...event]);
+      return [...entries, ...nextMonday].map(([offset, calendar, time, title, duration]) => {
+        const day = dateKey(new Date(days[0].getTime() + offset * DAY));
+        if (!time) return { day, calendar, time, title };
+        const start = `${day}T${time}:00+07:00`;
+        const end = new Date(Date.parse(start) + duration * MINUTE).toISOString();
+        return { day, calendar, time, title, start, end };
+      });
     }
 
     function element(tag, className, text) {
@@ -267,6 +348,105 @@
       node.className = className;
       if (text !== undefined) node.textContent = text;
       return node;
+    }
+
+    function calendarClass(event) {
+      return event.calendar === 'personal' ? 'personal' : 'work';
+    }
+
+    function timelineLanes(blocks) {
+      const groups = [];
+      for (const block of blocks) {
+        let group = groups.at(-1);
+        if (!group || block.top >= group.end) {
+          group = { blocks: [], end: block.top, laneEnds: [] };
+          groups.push(group);
+        }
+        const availableLane = group.laneEnds.findIndex(end => end <= block.top);
+        const lane = availableLane === -1 ? group.laneEnds.length : availableLane;
+        const end = Math.max(block.bottom, block.top + 1);
+        group.laneEnds[lane] = end;
+        group.end = Math.max(group.end, end);
+        group.blocks.push({ ...block, lane });
+      }
+      return groups.flatMap(group => group.blocks.map(block => ({ ...block, lanes: group.laneEnds.length })));
+    }
+
+    function renderTimeline(todayKey, windowStart, events, complete) {
+      const windowEnd = windowStart + WINDOW;
+      const body = element('div', 'today-body');
+      const heading = element('div', 'timeline-heading');
+      const range = `${jakartaClock.format(windowStart)}–${jakartaClock.format(windowEnd)}`;
+      heading.append(element('h3', '', 'Next 6 hours'), element('span', 'timeline-range', range));
+      body.append(heading);
+
+      const allDay = events.filter(event => event.day === todayKey && !event.time);
+      if (allDay.length) {
+        const strip = element('div', `today-all-day ${calendarClass(allDay[0])}`);
+        const more = allDay.length > 1 ? ` · +${allDay.length - 1} more` : '';
+        strip.append(element('span', '', `All day${more}`), element('span', '', allDay[0].title));
+        strip.title = allDay.map(event => event.title).join('\n');
+        body.append(strip);
+      }
+
+      const timeline = element('div', 'timeline');
+      const now = element('div', 'timeline-tick now');
+      now.append(element('span', '', 'Now'));
+      timeline.append(now);
+      for (let hour = Math.ceil(windowStart / HOUR) * HOUR; hour < windowEnd; hour += HOUR) {
+        const position = 100 * (hour - windowStart) / WINDOW;
+        if (position === 0) continue;
+        const tick = element('div', 'timeline-tick');
+        tick.style.top = `${position}%`;
+        if (position >= 7 && position <= 97) tick.append(element('span', '', jakartaClock.format(hour)));
+        timeline.append(tick);
+      }
+
+      // A continuing occurrence has a row on each day it touches. Use today's row or a future start row once.
+      const timed = events.filter(event => event.start && (event.day === todayKey ||
+        (event.day > todayKey && event.time !== 'Continues')))
+        .map(event => ({ event, start: Date.parse(event.start), end: Date.parse(event.end) }))
+        .sort((a, b) => a.start - b.start || b.end - a.end);
+      const inWindow = timed.filter(({ start, end }) => start < windowEnd &&
+        (end > windowStart || (start === end && start === windowStart)))
+        .map(block => ({ ...block, top: Math.max(block.start, windowStart), bottom: Math.min(block.end, windowEnd) }));
+      const track = element('div', 'timeline-track');
+      for (const block of timelineLanes(inWindow)) {
+        const { event, start, end, top, bottom, lane, lanes } = block;
+        const classes = ['event', 'timeline-event', calendarClass(event)];
+        if (bottom - top < 45 * MINUTE) classes.push('short');
+        if (start === end) classes.push('instant');
+        const card = element('div', classes.join(' '));
+        const time = start === end ? jakartaClock.format(start) :
+          `${jakartaClock.format(start)}–${jakartaClock.format(end)}`;
+        card.title = `${time} · ${event.title}`;
+        card.style.setProperty('--event-top', `${100 * (top - windowStart) / WINDOW}%`);
+        card.style.setProperty('--event-height', `${100 * (bottom - top) / WINDOW}%`);
+        card.style.setProperty('--event-left', `${100 * lane / lanes}%`);
+        card.style.setProperty('--event-width', `${100 / lanes}%`);
+        card.append(element('span', 'event-time', time), element('span', 'event-title', event.title));
+        track.append(card);
+      }
+      if (!inWindow.length) track.append(element('p', 'empty timeline-empty', complete ? 'No timed events' : 'Waiting for events'));
+      timeline.append(track);
+      body.append(timeline);
+
+      const later = element('div', 'today-later');
+      const upcoming = timed.filter(block => block.start >= windowEnd);
+      if (upcoming.length) {
+        const { event, start } = upcoming[0];
+        later.classList.add(calendarClass(event));
+        const day = event.day === todayKey ? 'Later today' : `Next · ${weekday.format(new Date(`${event.day}T00:00:00Z`))}`;
+        const more = upcoming.filter(block => block.event.day === event.day).length - 1;
+        const caption = element('p', 'later-caption');
+        caption.append(element('span', '', `${day} · ${jakartaClock.format(start)}`));
+        if (more) caption.append(element('span', '', `+${more} more`));
+        const title = element('p', 'later-title', event.title);
+        title.title = event.title;
+        later.append(caption, title);
+      }
+      body.append(later);
+      return body;
     }
 
     function fitEvents() {
@@ -287,31 +467,40 @@
       }
     }
 
-    function renderWeek(today, days, events, emptyText = 'No events') {
+    function renderWeek(today, days, minute, events, complete) {
       document.querySelector('#heading').textContent = monthYear.format(today);
       document.querySelector('#range').textContent = rangeDate.formatRange(days[0], days[6]);
+      const todayKey = dateKey(today);
+      week.style.setProperty('--week-columns', days.map(day =>
+        dateKey(day) === todayKey ? 'minmax(0, 2fr)' : 'minmax(0, 1fr)').join(' '));
       week.replaceChildren(...days.map((day, index) => {
-        const current = dateKey(day) === dateKey(today);
+        const dayKey = dateKey(day);
+        const current = dayKey === todayKey;
         const column = element('article', current ? 'day today' : index >= 5 ? 'day weekend' : 'day');
         if (current) column.setAttribute('aria-current', 'date');
         const head = element('h2', 'day-head');
         const date = element('span', 'date', String(day.getUTCDate()));
         if (current) date.append(element('span', 'today-label', 'Today'));
         head.append(element('span', 'day-label', weekday.format(day)), date);
+        column.append(head);
+        if (current) {
+          column.append(renderTimeline(todayKey, minute, events, complete));
+          return column;
+        }
 
         const list = element('ul', 'events');
-        for (const event of events.filter(event => event.day === dateKey(day))) {
-          const card = element('li', `event ${event.calendar === 'personal' ? 'personal' : 'work'}`);
+        for (const event of events.filter(event => event.day === dayKey)) {
+          const card = element('li', `event ${calendarClass(event)}`);
           const calendar = event.calendar === 'personal' ? 'Personal' : 'c-l';
           card.append(element('span', 'event-time', event.time || 'All day'), element('span', 'event-title', event.title));
           card.setAttribute('aria-label', `${calendar}, ${event.time || 'All day'}, ${event.title}`);
           list.append(card);
         }
-        if (!list.children.length) list.append(element('li', 'empty', emptyText));
+        if (!list.children.length) list.append(element('li', 'empty', complete ? 'No events' : '—'));
         const overflow = element('li', 'overflow');
         overflow.hidden = true;
         list.append(overflow);
-        column.append(head, list);
+        column.append(list);
         return column;
       }));
       fitEvents();
@@ -341,17 +530,21 @@
       clock.textContent = jakartaClock.format(now);
       clock.dateTime = now.toISOString();
       document.querySelector('#clock-date').textContent = todayLabel.format(today);
-      if (key === renderedDate && !force) return;
+      const minute = Math.floor(now.getTime() / MINUTE) * MINUTE;
+      if (minute === renderedMinute && !force) return;
 
-      renderedDate = key;
+      renderedMinute = minute;
       const days = daysOfWeek(today);
+      const currentWeek = dateKey(days[0]);
       if (!livePage || snapshot?.mode === 'sample') {
-        renderWeek(today, days, sampleEvents(days));
+        renderWeek(today, days, minute, sampleEvents(days), true);
       } else {
-        const data = snapshot?.weekStart === dateKey(days[0]) ? snapshot : undefined;
+        const data = snapshot?.weekStart === currentWeek ? snapshot : undefined;
         const complete = data && Object.values(data.sources).every(source => ['synced', 'stale'].includes(source.state));
-        renderWeek(today, days, data?.events ?? [], complete ? 'No events' : '—');
+        renderWeek(today, days, minute, [...(data?.events ?? []), ...(data?.nextDayEvents ?? [])], complete);
+        if (renderedWeek && renderedWeek !== currentWeek) refreshEvents();
       }
+      renderedWeek = currentWeek;
       status.textContent = livePage ? syncStatus(snapshot) : 'Sample events';
     }
 

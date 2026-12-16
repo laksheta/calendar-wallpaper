@@ -93,15 +93,16 @@ def project_events(data, key, start_day, end_day):
         duration = occurrence.decoded("DURATION", DAY if all_day else timedelta())
         end = occurrence.decoded("DTEND", start + duration)
         starts = in_jakarta(start, calendar_zone)
-        ends = in_jakarta(end, calendar_zone)
+        ends = max(in_jakarta(end, calendar_zone), starts)
         last_day = (ends - timedelta(microseconds=1)).date() if ends > starts else starts.date()
         day = max(starts.date(), start_day)
         title = str(occurrence.get("SUMMARY", "")).strip() or "Untitled event"
+        timing = {} if all_day else {"start": starts.isoformat(), "end": ends.isoformat()}
         while day < end_day and day <= last_day:
             card_time = ""
             if not all_day:
                 card_time = starts.strftime("%H:%M") if day == starts.date() else "Continues"
-            cards.append({"day": day.isoformat(), "calendar": key, "title": title, "time": card_time})
+            cards.append({"day": day.isoformat(), "calendar": key, "title": title, "time": card_time, **timing})
             day += DAY
     return cards
 
@@ -145,10 +146,12 @@ class CalendarSync:
                 state = value["state"] if start < value.get("until", date.max) else "unavailable"
                 states[key] = {"state": state, "updated": value["updated"]}
             events = [event for source in self.sources.values() for event in source["events"]
-                      if first_day <= event["day"] < next_week]
+                      if first_day <= event["day"] <= next_week]
         events.sort(key=lambda event: (event["day"], event["time"] != "", event["time"] != "Continues",
                                        event["time"], event["title"].casefold()))
-        return {"mode": "live" if self.urls else "sample", "weekStart": first_day, "sources": states, "events": events}
+        return {"mode": "live" if self.urls else "sample", "weekStart": first_day, "sources": states,
+                "events": [event for event in events if event["day"] < next_week],
+                "nextDayEvents": [event for event in events if event["day"] == next_week]}
 
 
 class WallpaperHandler(BaseHTTPRequestHandler):
