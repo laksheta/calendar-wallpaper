@@ -6,9 +6,19 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. The wallp
 
 [Download Lively Wallpaper for Windows](https://github.com/lively-community/lively#download)
 
-## Status
+## Tutorial
 
-The standalone sample and the local iCal sync are ready to use. Edge checks covered the layout, WIB week rollover, and refresh and recovery with two test feeds. The final Lively desktop and Windows sign-in checks need a Windows session with Lively installed. Your private feeds can be connected using the local configuration.
+1. **Preview the sample.** Clone or download this repository. In Lively, choose **Add Wallpaper → Browse**, select `app/index.html`, and press **Win+D** to see the sample week on your desktop.
+2. **Connect your calendars.** Copy `app/calendars.example.json` to `app/calendars.local.json`. In Google Calendar, open each calendar’s **Settings → Integrate calendar**, then paste its **Secret address in iCal format** into the matching `personal` or `c-l` entry in the local file. Git ignores this file.
+3. **Start the sync.** With Python 3.14 installed, run these commands in PowerShell from the repository folder.
+
+   ```powershell
+   py -3.14 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r app\requirements.txt
+   .\.venv\Scripts\python.exe app\sync.py
+   ```
+
+4. **Apply the live wallpaper.** Leave PowerShell open. In Lively, choose **Add Wallpaper**, enter `http://127.0.0.1:8765/`, and select the new entry. Keep editing events in Google Calendar. To launch both the sync and Lively automatically, follow the [Windows sign-in setup](docs/setup.md#start-at-windows-sign-in).
 
 ## Project files
 
