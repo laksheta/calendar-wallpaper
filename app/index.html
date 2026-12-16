@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Calendar Wallpaper</title>
+  <style>
+    :root {
+      font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+      color: #edf1f7;
+      background: #11151f;
+      font-synthesis: none;
+      --muted: #a1acc0;
+      --line: #30384a;
+      --today: #c5cbff;
+      --personal: #83d9c6;
+      --personal-fill: #1e3839;
+      --work: #ffbc95;
+      --work-fill: #3e3034;
+      --card-height: clamp(47px, 7.3vh, 68px);
+      --card-gap: clamp(5px, 0.9vh, 9px);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0;
+      min-width: 340px;
+      background: radial-gradient(ellipse at 70% 6%, #252b46, transparent 60%),
+        radial-gradient(ellipse at 92% 100%, #292341, transparent 53%), #11151f;
+    }
+    main {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: clamp(15px, 3.1vh, 34px);
+      height: 100vh;
+      min-height: 390px;
+      padding: clamp(18px, 6vh, 70px) clamp(18px, 3.5vw, 74px) clamp(55px, 8vh, 82px) clamp(24px, 8.2vw, 170px);
+    }
+    .masthead, footer {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    h1, h2, p { margin: 0; }
+    h1 {
+      font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+      font-size: clamp(31px, 5.6vw, 82px);
+      font-weight: 650;
+      letter-spacing: -0.055em;
+      line-height: 1.03;
+    }
+    #range {
+      margin-top: clamp(7px, 1.4vh, 14px);
+      color: var(--muted);
+      font-size: clamp(13px, 1.45vw, 20px);
+    }
+    .clock { text-align: right; white-space: nowrap; }
+    #clock {
+      display: inline-block;
+      color: var(--today);
+      font-size: clamp(25px, 3.15vw, 48px);
+      font-weight: 560;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.055em;
+      line-height: 1;
+    }
+    .zone {
+      margin-left: 5px;
+      color: var(--today);
+      font-size: clamp(10px, 1.05vw, 14px);
+      letter-spacing: 0.1em;
+    }
+    #clock-date { margin-top: 7px; color: var(--muted); font-size: clamp(11px, 1.1vw, 15px); }
+    .week {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: clamp(12px, 1.5vw, 23px);
+      background: #141923;
+      box-shadow: 0 20px 55px #070b1357;
+    }
+    .day {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background: linear-gradient(#1b2130, #171c28 62%);
+    }
+    .day + .day { border-left: 1px solid var(--line); }
+    .day.weekend { background: linear-gradient(#1a1f2b, #161b25 62%); }
+    .day.today {
+      background: linear-gradient(#2b3453, #20283c 62%);
+      box-shadow: inset 0 3px var(--today);
+    }
+    .day-head {
+      padding: clamp(10px, 2.1vh, 23px) clamp(6px, 1.2vw, 21px) clamp(9px, 1.65vh, 19px);
+      border-bottom: 1px solid var(--line);
+    }
+    .day-label, .today-label {
+      display: block;
+      color: var(--muted);
+      font-size: clamp(10px, 0.89vw, 13px);
+      font-weight: 650;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+    .date {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      column-gap: clamp(3px, 0.6vw, 9px);
+      margin-top: 3px;
+      font-size: clamp(20px, 3vw, 43px);
+      font-weight: 610;
+      letter-spacing: -0.05em;
+      line-height: 1.05;
+    }
+    .today .date, .today .day-label, .today-label { color: var(--today); }
+    .today-label { font-size: clamp(8px, 0.79vw, 11px); }
+    .events {
+      display: flex;
+      flex-direction: column;
+      gap: var(--card-gap);
+      min-height: 0;
+      margin: 0;
+      padding: clamp(7px, 1.35vh, 15px) clamp(4px, 0.7vw, 12px);
+      overflow: hidden;
+      list-style: none;
+    }
+    .event {
+      flex: 0 0 var(--card-height);
+      min-width: 0;
+      display: grid;
+      align-content: center;
+      gap: clamp(2px, 0.5vh, 5px);
+      overflow: hidden;
+      padding: 3px clamp(4px, 0.65vw, 10px);
+      border-left: 2px solid var(--accent);
+      border-radius: 6px;
+      background: var(--card-fill);
+    }
+    .personal { --accent: var(--personal); --card-fill: var(--personal-fill); }
+    .work { --accent: var(--work); --card-fill: var(--work-fill); }
+    .event-time {
+      color: var(--accent);
+      font-size: clamp(9px, 0.87vw, 13px);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .event-title {
+      display: -webkit-box;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: clamp(10px, 1.08vw, 16px);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .empty, .overflow {
+      padding: 4px 4px 0;
+      color: var(--muted);
+      font-size: clamp(9px, 0.95vw, 13px);
+      line-height: 1.1;
+    }
+    footer { align-items: center; color: var(--muted); font-size: clamp(10px, 1.05vw, 15px); }
+    .legend { display: flex; flex: none; gap: clamp(10px, 2vw, 33px); }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .legend span::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    #status { text-align: right; }
+    @media (max-width: 590px) {
+      main { gap: 12px; padding-inline: 10px; }
+      .event { padding-inline: 3px; }
+      .event-title { font-size: 9px; }
+      .day-head { padding-inline: 4px; }
+      .day-label { letter-spacing: 0; }
+      .events { padding-inline: 2px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="masthead">
+      <div>
+        <h1 id="heading">This week</h1>
+        <p id="range"></p>
+      </div>
+      <div class="clock" aria-label="Jakarta time">
+        <time id="clock"></time><span class="zone">WIB</span>
+        <p id="clock-date"></p>
+      </div>
+    </header>
+    <section class="week" id="week" aria-label="Calendar week"></section>
+    <footer>
+      <div class="legend" aria-label="Calendar colors"><span class="personal">Personal</span><span class="work">c-l</span></div>
+      <p id="status">Sample events</p>
+    </footer>
+  </main>
+  <script>
+    const TIME_ZONE = 'Asia/Jakarta';
+    const jakartaDate = new Intl.DateTimeFormat('en-CA', {
+      timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit',
+    });
+    const jakartaClock = new Intl.DateTimeFormat('en-GB', {
+      timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    });
+    const monthYear = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+    const rangeDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+    const todayLabel = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' });
+    const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
+    const week = document.querySelector('#week');
+    const clock = document.querySelector('#clock');
+    let renderedDate;
+
+    function dateKey(date) {
+      return date.toISOString().slice(0, 10);
+    }
+
+    function daysOfWeek(today) {
+      const monday = new Date(today);
+      monday.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
+      return Array.from({ length: 7 }, (_, offset) => {
+        const day = new Date(monday);
+        day.setUTCDate(monday.getUTCDate() + offset);
+        return day;
+      });
+    }
+
+    function sampleEvents(days) {
+      return [
+        [0, 'personal', '', 'Meal prep'],
+        [0, 'work', '09:00', 'Weekly planning'],
+        [0, 'personal', '18:30', 'Evening walk'],
+        [1, 'work', '10:00', 'Project review'],
+        [1, 'personal', '19:00', 'Guitar practice'],
+        [2, 'work', '', 'Feedback due'],
+        [2, 'work', '13:30', 'Focus block'],
+        [3, 'work', '09:30', 'Team check-in'],
+        [3, 'personal', '12:15', 'Lunch with Mira'],
+        [3, 'work', '15:00', 'Design handoff'],
+        [3, 'personal', '18:00', 'Gym'],
+        [4, 'work', '10:30', 'Weekly wrap-up'],
+        [4, 'personal', '19:30', 'Dinner out'],
+        [5, 'personal', '08:00', 'Morning ride'],
+        [5, 'personal', '16:00', 'Groceries'],
+      ].map(([offset, calendar, time, title]) => ({ day: dateKey(days[offset]), calendar, time, title }));
+    }
+
+    function element(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    }
+
+    function fitEvents() {
+      for (const list of week.querySelectorAll('.events')) {
+        const cards = Array.from(list.querySelectorAll('.event'));
+        if (!cards.length) continue;
+        const size = getComputedStyle(list);
+        const height = list.clientHeight - parseFloat(size.paddingTop) - parseFloat(size.paddingBottom);
+        const gap = parseFloat(size.rowGap);
+        cards[0].hidden = false;
+        const cardHeight = cards[0].getBoundingClientRect().height;
+        const slots = Math.max(0, Math.floor((height + gap) / (cardHeight + gap)));
+        const shown = cards.length <= slots ? cards.length : Math.max(0, slots - 1);
+        cards.forEach((card, index) => { card.hidden = index >= shown; });
+        const overflow = list.querySelector('.overflow');
+        overflow.hidden = shown === cards.length;
+        overflow.textContent = `+${cards.length - shown} more`;
+      }
+    }
+
+    function renderWeek(today, days, events, emptyText = 'No events') {
+      document.querySelector('#heading').textContent = monthYear.format(today);
+      document.querySelector('#range').textContent = rangeDate.formatRange(days[0], days[6]);
+      week.replaceChildren(...days.map((day, index) => {
+        const current = dateKey(day) === dateKey(today);
+        const column = element('article', current ? 'day today' : index >= 5 ? 'day weekend' : 'day');
+        if (current) column.setAttribute('aria-current', 'date');
+        const head = element('h2', 'day-head');
+        const date = element('span', 'date', String(day.getUTCDate()));
+        if (current) date.append(element('span', 'today-label', 'Today'));
+        head.append(element('span', 'day-label', weekday.format(day)), date);
+
+        const list = element('ul', 'events');
+        for (const event of events.filter(event => event.day === dateKey(day))) {
+          const card = element('li', `event ${event.calendar === 'personal' ? 'personal' : 'work'}`);
+          const calendar = event.calendar === 'personal' ? 'Personal' : 'c-l';
+          card.append(element('span', 'event-time', event.time || 'All day'), element('span', 'event-title', event.title));
+          card.setAttribute('aria-label', `${calendar}, ${card.textContent}`);
+          list.append(card);
+        }
+        if (!list.children.length) list.append(element('li', 'empty', emptyText));
+        const overflow = element('li', 'overflow');
+        overflow.hidden = true;
+        list.append(overflow);
+        column.append(head, list);
+        return column;
+      }));
+      fitEvents();
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const parts = Object.fromEntries(jakartaDate.formatToParts(now).map(part => [part.type, part.value]));
+      const key = `${parts.year}-${parts.month}-${parts.day}`;
+      const today = new Date(`${key}T00:00:00Z`);
+      clock.textContent = jakartaClock.format(now);
+      clock.dateTime = now.toISOString();
+      document.querySelector('#clock-date').textContent = todayLabel.format(today);
+      if (key !== renderedDate) {
+        renderedDate = key;
+        const days = daysOfWeek(today);
+        renderWeek(today, days, sampleEvents(days));
+      }
+    }
+
+    updateClock();
+    new ResizeObserver(fitEvents).observe(week);
+    document.addEventListener('visibilitychange', updateClock);
+    setInterval(updateClock, 5000);
+  </script>
+</body>
+</html>
