@@ -28,7 +28,7 @@ You can also open `app/index.html` directly in Edge. The sample uses the current
    ```
 
 4. Leave that PowerShell window open and visit [the local wallpaper](http://127.0.0.1:8765/) in Edge. Check for an event from each calendar and a **Synced at** message. Without a local configuration file, the server displays the sample.
-5. In Lively, choose **Add Wallpaper** (**+**), enter `http://127.0.0.1:8765/`, and select the new entry on the laptop display. Use this entry for the live agenda. Lively renders it behind the desktop icons, with app windows in front. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
+5. In Lively, choose **Add Wallpaper** (**+**), enter `http://127.0.0.1:8765/`, and click the arrow immediately to the right of the URL field. Name the entry **Calendar Wallpaper – Live** and click **OK** in the wallpaper details window. Press **Win+D** to see the live agenda. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
 
 Continue editing events in Google Calendar. The sync process fetches both feeds on launch and every five minutes. The wallpaper checks the local service every 30 seconds. If a feed fails after a successful refresh, its events remain visible with a **cached** label while the process retries. If Google has yet to update the iCal feed, the next refresh can still return the previous version.
 

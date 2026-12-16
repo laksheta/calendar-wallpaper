@@ -18,7 +18,7 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. The wallp
    .\.venv\Scripts\python.exe app\sync.py
    ```
 
-4. **Apply the live wallpaper.** Leave PowerShell open. In Lively, choose **Add Wallpaper**, enter `http://127.0.0.1:8765/`, and select the new entry. Keep editing events in Google Calendar. To launch both the sync and Lively automatically, follow the [Windows sign-in setup](docs/setup.md#start-at-windows-sign-in).
+4. **Apply the live wallpaper.** Leave PowerShell open. In Lively, choose **Add Wallpaper**, enter `http://127.0.0.1:8765/`, and click the arrow beside the URL field. Name the wallpaper and click **OK**. Keep editing events in Google Calendar. To launch both the sync and Lively automatically, follow the [Windows sign-in setup](docs/setup.md#start-at-windows-sign-in).
 
 ## Project files
 
