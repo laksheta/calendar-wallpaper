@@ -9,7 +9,7 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. The wallp
 ## Tutorial
 
 1. **Preview the sample.** Clone or download this repository. In Lively, choose **Add Wallpaper → Browse**, select `app/index.html`, and press **Win+D** to see the sample week on your desktop.
-2. **Connect your calendars.** Copy `app/calendars.example.json` to `app/calendars.local.json`. In Google Calendar, open each calendar’s **Settings → Integrate calendar**, then paste its **Secret address in iCal format** into the matching `personal` or `c-l` entry in the local file. Git ignores this file.
+2. **Connect your calendars.** Copy `app/calendars.example.json` to `app/calendars.local.json`. In Google Calendar, find your main calendar under **Settings for my calendars**. It may be listed under your name or email. Open **Integrate calendar** and paste its **Secret address in iCal format** into `personal` in the local file. Repeat for `c-l`. Git ignores this file.
 3. **Start the sync.** With Python 3.14 installed, run these commands in PowerShell from the repository folder.
 
    ```powershell

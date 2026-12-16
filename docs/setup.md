@@ -10,7 +10,7 @@ You can also open `app/index.html` directly in Edge. The sample uses the current
 
 ## Connect Google Calendar
 
-1. In Google Calendar on the web, open **Settings** and select your Personal calendar under **Settings for my calendars**. Open **Integrate calendar** and copy the **Secret address in iCal format**. Repeat for `c-l`. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)
+1. In Google Calendar on the web, open **Settings** and select your main calendar under **Settings for my calendars**. Google may list it under your name or email address. Open **Integrate calendar** and copy the **Secret address in iCal format** for the `personal` entry in your local config. Repeat for `c-l`. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)
 2. From the repository root in PowerShell, copy the example configuration and open the local copy.
 
    ```powershell
