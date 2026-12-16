@@ -220,6 +220,12 @@
     const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' });
     const week = document.querySelector('#week');
     const clock = document.querySelector('#clock');
+    const status = document.querySelector('#status');
+    const livePage = location.protocol === 'http:' && location.hostname === '127.0.0.1';
+    let snapshot;
+    let lastResponse;
+    let offline = false;
+    let loading = false;
     let renderedDate;
 
     function dateKey(date) {
@@ -298,7 +304,7 @@
           const card = element('li', `event ${event.calendar === 'personal' ? 'personal' : 'work'}`);
           const calendar = event.calendar === 'personal' ? 'Personal' : 'c-l';
           card.append(element('span', 'event-time', event.time || 'All day'), element('span', 'event-title', event.title));
-          card.setAttribute('aria-label', `${calendar}, ${card.textContent}`);
+          card.setAttribute('aria-label', `${calendar}, ${event.time || 'All day'}, ${event.title}`);
           list.append(card);
         }
         if (!list.children.length) list.append(element('li', 'empty', emptyText));
@@ -311,7 +317,23 @@
       fitEvents();
     }
 
-    function updateClock() {
+    function syncStatus(data) {
+      if (offline) return 'Local sync is offline';
+      if (!data) return 'Waiting for local sync';
+      if (data.mode === 'sample') return 'Sample events';
+      const sources = Object.values(data.sources);
+      if (sources.every(source => source.state === 'waiting')) return 'Waiting for Google Calendar';
+      if (sources.every(source => source.state === 'synced')) {
+        const oldest = sources.map(source => source.updated).sort()[0];
+        return `Synced at ${jakartaClock.format(new Date(oldest))} WIB`;
+      }
+      const labels = { synced: 'synced', waiting: 'waiting', stale: 'cached', unavailable: 'unavailable' };
+      return Object.entries(data.sources).map(([key, source]) => {
+        return `${key === 'personal' ? 'Personal' : 'c-l'} ${labels[source.state]}`;
+      }).join(' · ');
+    }
+
+    function updateClock(force = false) {
       const now = new Date();
       const parts = Object.fromEntries(jakartaDate.formatToParts(now).map(part => [part.type, part.value]));
       const key = `${parts.year}-${parts.month}-${parts.day}`;
@@ -319,17 +341,52 @@
       clock.textContent = jakartaClock.format(now);
       clock.dateTime = now.toISOString();
       document.querySelector('#clock-date').textContent = todayLabel.format(today);
-      if (key !== renderedDate) {
-        renderedDate = key;
-        const days = daysOfWeek(today);
+      if (key === renderedDate && !force) return;
+
+      renderedDate = key;
+      const days = daysOfWeek(today);
+      if (!livePage || snapshot?.mode === 'sample') {
         renderWeek(today, days, sampleEvents(days));
+      } else {
+        const data = snapshot?.weekStart === dateKey(days[0]) ? snapshot : undefined;
+        const complete = data && Object.values(data.sources).every(source => ['synced', 'stale'].includes(source.state));
+        renderWeek(today, days, data?.events ?? [], complete ? 'No events' : '—');
+      }
+      status.textContent = livePage ? syncStatus(snapshot) : 'Sample events';
+    }
+
+    async function refreshEvents() {
+      if (!livePage || loading) return;
+      loading = true;
+      try {
+        const response = await fetch('/api/week', { signal: AbortSignal.timeout(5000) });
+        if (!response.ok) throw new Error('Local sync request failed');
+        const body = await response.text();
+        if (body !== lastResponse || offline) {
+          snapshot = JSON.parse(body);
+          lastResponse = body;
+          offline = false;
+          updateClock(true);
+        }
+      } catch {
+        offline = true;
+        status.textContent = syncStatus(snapshot);
+      } finally {
+        loading = false;
       }
     }
 
     updateClock();
+    refreshEvents();
     new ResizeObserver(fitEvents).observe(week);
-    document.addEventListener('visibilitychange', updateClock);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        updateClock();
+        refreshEvents();
+      }
+    });
     setInterval(updateClock, 5000);
+    if (livePage) setInterval(refreshEvents, 30000);
   </script>
 </body>
 </html>
