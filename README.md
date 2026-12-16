@@ -4,6 +4,8 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. The wallp
 
 ![Calendar Wallpaper in Edge with seven days, a highlighted Thursday, and sample events](visuals/week-view.png)
 
+[Download Lively Wallpaper for Windows](https://github.com/lively-community/lively#download)
+
 ## Status
 
 The standalone sample and the local iCal sync are ready to use. Edge checks covered the layout, WIB week rollover, and refresh and recovery with two test feeds. The final Lively desktop and Windows sign-in checks need a Windows session with Lively installed. Your private feeds can be connected using the local configuration.
