@@ -8,20 +8,22 @@
 
 You can also open `app/index.html` directly in Edge. The sample uses the current Jakarta week and runs offline without Python or calendar configuration. Lively's Windows 11 web player uses WebView2. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
 
-Today shows a rolling six-hour timeline in WIB. Finished events drop out and upcoming events slide into view as the clock advances. Blocks are sized by the portion of each event inside the window, and overlapping events sit side by side. All-day events sit above the timeline. The row below the timeline shows the next event outside the window when one is available. The other days show their usual event lists.
+Today shows a rolling six-hour timeline in WIB. Finished events drop out and upcoming events slide into view as the clock advances. Blocks are sized by the portion of each event inside the window, and overlapping events sit side by side. All-day events sit above the timeline. The row below the timeline shows the next event outside the window when one is available. Each other day shows its full agenda in chronological order on the same screen. Its equal-height cards get smaller on busy days and can flow into side-by-side lists. Long titles may be shortened in compact cards.
 
 ## Connect Google Calendar
 
-1. In Google Calendar on the web, open **Settings** and select your main calendar under **Settings for my calendars**. Google may list it under your name or email address. Open **Integrate calendar** and copy the **Secret address in iCal format** for the `personal` entry in your local config. Repeat for `c-l`. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)
-2. From the repository root in PowerShell, copy the example configuration and open the local copy.
+1. Open PowerShell in the downloaded `calendar-wallpaper` folder. Run these commands to create `calendars.local.json` inside its `app` folder and open it in Notepad. The first command keeps any links you already saved.
 
    ```powershell
-   Copy-Item app\calendars.example.json app\calendars.local.json
+   if (-not (Test-Path app\calendars.local.json)) {
+       Copy-Item app\calendars.example.json app\calendars.local.json
+   }
    notepad app\calendars.local.json
    ```
 
-   Replace both placeholders with the corresponding URLs, keeping the quotation marks. Keep the URLs in `app/calendars.local.json`, which Git ignores. The local page receives the event titles and times from Python. Python keeps downloaded calendar data in memory.
-3. Use Python 3.14 and run these commands from the repository root. If `.venv` already exists, start with the second command. [Python for Windows](https://www.python.org/downloads/windows/)
+2. In Google Calendar on the web, click **⚙️ → Settings**. Under **Settings for my calendars**, select your main calendar, which may be listed under your name or email address. Open **Integrate calendar** and copy the **Secret address in iCal format**. Google Workspace administrators can restrict this setting. [Google Calendar instructions](https://support.google.com/calendar/answer/37648)
+3. Return to Notepad and replace `PASTE_PERSONAL_SECRET_ICAL_URL_HERE` with that copied link. Repeat step 2 for `c-l`, then replace `PASTE_C_L_SECRET_ICAL_URL_HERE` with its link. Keep the quotation marks around both values and save with **Ctrl+S**. The sync reads this file from `app/calendars.local.json`, which Git ignores.
+4. Use Python 3.14 and run these commands from the repository root. If `.venv` already exists, start with the second command. [Python for Windows](https://www.python.org/downloads/windows/)
 
    ```powershell
    py -3.14 -m venv .venv
@@ -29,14 +31,14 @@ Today shows a rolling six-hour timeline in WIB. Finished events drop out and upc
    .\.venv\Scripts\python.exe app\sync.py
    ```
 
-4. Leave that PowerShell window open and visit [the local wallpaper](http://127.0.0.1:8765/) in Edge. Check for an event from each calendar and a **Synced at** message. Without a local configuration file, the server displays the sample.
-5. In Lively, choose **Add Wallpaper** (**+**), enter `http://127.0.0.1:8765/`, and click the arrow immediately to the right of the URL field. Name the entry **Calendar Wallpaper – Live** and click **OK** in the wallpaper details window. Press **Win+D** to see the live agenda. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
+5. Leave that PowerShell window open and visit [the local wallpaper](http://127.0.0.1:8765/) in Edge. Look for **Synced at … WIB** in the footer. Without a local configuration file, the server displays the sample.
+6. In Lively, choose **Add Wallpaper** (**+**), enter `http://127.0.0.1:8765/`, and click the arrow immediately to the right of the URL field. Name the entry **Calendar Wallpaper – Live** and click **OK** in the wallpaper details window. Press **Win+D** to see the live agenda. [Lively Web Player documentation](https://github.com/lively-community/lively/wiki/Web-Player)
 
 Continue editing events in Google Calendar. The sync process fetches both feeds on launch and every five minutes. The wallpaper checks the local service every 30 seconds. If a feed fails after a successful refresh, its events remain visible with a **cached** label while the process retries. If Google has yet to update the iCal feed, the next refresh can still return the previous version.
 
 ## Start at Windows sign-in
 
-1. Apply the live `http://127.0.0.1:8765/` wallpaper in Lively first. Turn off Lively's own startup entry under **Windows Settings → Apps → Startup** so the shortcut can start the local server before opening Lively. Stop the manually launched Python process with **Ctrl+C**.
+1. Apply **Calendar Wallpaper – Live** in Lively first. In **Lively → Settings → General**, turn off **Start with Windows**. The project shortcut will start the sync before it opens Lively. Stop the manually launched Python process with **Ctrl+C**.
 2. From the repository root in PowerShell, run this once to create a shortcut in your user Startup folder. It uses the quiet Python launcher and starts Lively from the Start menu registration.
 
    ```powershell
