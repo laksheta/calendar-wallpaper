@@ -27,6 +27,8 @@ Passed on 17 December 2026. Event heights matched their durations, overlapping e
 
 The same check fit all 40 events in a synthetic Friday into equal-height cards at 1440×900, 1280×720, and 1024×576 without scrolling. The last event remained inside its day column. Advancing the clock on Thursday left Friday's cards in place.
 
+The Edge check also clicks **Open Google Calendar** and verifies that Google Calendar opens in a new tab while the wallpaper page stays open. The test intercepts the Google Calendar URL, so it runs without a Google account.
+
 ## Live sync and sign-in
 
 From the repository root after installing the dependencies, run the repeatable iCal and local server checks.

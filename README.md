@@ -27,7 +27,7 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. It shows 
    .\.venv\Scripts\python.exe app\sync.py
    ```
 
-5. **Apply the live wallpaper.** Leave PowerShell open. In Lively, choose **Add Wallpaper**, enter `http://127.0.0.1:8765/`, and click the arrow beside the URL field. Name the wallpaper and click **OK**. Press **Win+D** and look for **Synced at … WIB**. [Windows sign-in setup](docs/setup.md#start-at-windows-sign-in)
+5. **Apply the live wallpaper.** Leave PowerShell open. In Lively, choose **Add Wallpaper**, enter `http://127.0.0.1:8765/`, and click the arrow beside the URL field. Name the wallpaper and click **OK**. Press **Win+D** and look for **Synced at … WIB**. Use **Open Google Calendar** at the bottom right to open the calendar in your browser. [Windows sign-in setup](docs/setup.md#start-at-windows-sign-in)
 
 ## Project files
 

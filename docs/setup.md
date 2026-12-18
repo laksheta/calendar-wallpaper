@@ -10,6 +10,8 @@ You can also open `app/index.html` directly in Edge. The sample uses the current
 
 Today shows a rolling six-hour timeline in WIB. Finished events drop out and upcoming events slide into view as the clock advances. Blocks are sized by the portion of each event inside the window, and overlapping events sit side by side. All-day events sit above the timeline. The row below the timeline shows the next event outside the window when one is available. Each other day shows its full agenda in chronological order on the same screen. Its equal-height cards get smaller on busy days and can flow into side-by-side lists. Long titles may be shortened in compact cards.
 
+Click **Open Google Calendar** at the bottom right to open the site in your default browser. If clicks do not reach the wallpaper, check **Lively → Settings → Wallpaper → Interaction → Wallpaper Input** and enable mouse input. The link uses Lively's WebView2 browser engine to open the site. [Lively mouse input settings](https://github.com/lively-community/lively/wiki/Web-Guide-IV-:-Interaction#mouse--keyboard)
+
 ## Connect Google Calendar
 
 1. Open PowerShell in the downloaded `calendar-wallpaper` folder. Run these commands to create `calendars.local.json` inside its `app` folder and open it in Notepad. The first command keeps any links you already saved.

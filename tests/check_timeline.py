@@ -49,6 +49,15 @@ def check_sample(page, screenshot):
     remaining = gym.evaluate("card => parseFloat(card.style.getPropertyValue('--event-height'))")
     assert abs(remaining - 100 * 75 / 360) < 0.01
 
+    calendar_url = "https://calendar.google.com/"
+    page.context.route(calendar_url, lambda route: route.fulfill(body="Google Calendar"))
+    with page.expect_popup() as opened:
+        page.get_by_role("link", name="Open Google Calendar").click()
+    expect(opened.value).to_have_url(calendar_url)
+    expect(page).to_have_url(HTML.as_uri())
+    expect(page.locator(".day")).to_have_count(7)
+    opened.value.close()
+
 
 def check_full_agenda(page):
     page.clock.install(time=datetime.fromisoformat("2026-12-17T14:26:00+07:00"))

@@ -253,7 +253,30 @@
       border-radius: 50%;
       background: var(--accent);
     }
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 5px clamp(9px, 1.2vw, 18px);
+    }
     #status { text-align: right; }
+    .calendar-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 4px clamp(7px, 0.9vw, 13px);
+      border: 1px solid #4d5777;
+      border-radius: 7px;
+      background: #22283b;
+      color: var(--today);
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .calendar-link:hover { background: #323d58; text-decoration: underline; }
+    .calendar-link:focus-visible { outline: 2px solid var(--today); outline-offset: 3px; }
     @media (max-width: 590px) {
       main { gap: 12px; padding-inline: 10px; }
       .event { padding-inline: 3px; }
@@ -282,7 +305,12 @@
     <section class="week" id="week" aria-label="Calendar week"></section>
     <footer>
       <div class="legend" aria-label="Calendar colors"><span class="personal">Personal</span><span class="work">c-l</span></div>
-      <p id="status">Sample events</p>
+      <div class="footer-actions">
+        <p id="status">Sample events</p>
+        <a class="calendar-link" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer">
+          Open Google Calendar <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </footer>
   </main>
   <script>
