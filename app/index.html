@@ -75,7 +75,7 @@
     #clock-date { margin-top: 7px; color: var(--muted); font-size: clamp(11px, 1.1vw, 15px); }
     .week {
       display: grid;
-      grid-template-columns: var(--week-columns, repeat(7, minmax(0, 1fr)));
+      grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr) repeat(3, minmax(0, 1fr));
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: clamp(12px, 1.5vw, 23px);
@@ -338,21 +338,14 @@
     let offline = false;
     let loading = false;
     let renderedMinute;
-    let renderedWeek;
     let renderedDay;
 
     function dateKey(date) {
       return date.toISOString().slice(0, 10);
     }
 
-    function daysOfWeek(today) {
-      const monday = new Date(today);
-      monday.setUTCDate(today.getUTCDate() - (today.getUTCDay() + 6) % 7);
-      return Array.from({ length: 7 }, (_, offset) => {
-        const day = new Date(monday);
-        day.setUTCDate(monday.getUTCDate() + offset);
-        return day;
-      });
+    function centeredDays(today) {
+      return Array.from({ length: 7 }, (_, index) => new Date(today.getTime() + (index - 3) * DAY));
     }
 
     function sampleEvents(days) {
@@ -387,13 +380,15 @@
         [5, 'personal', '08:00', 'Morning ride', 120],
         [5, 'personal', '16:00', 'Groceries', 30],
       ];
-      const nextMonday = entries.filter(([offset]) => offset === 0).map(([, ...event]) => [7, ...event]);
-      return [...entries, ...nextMonday].map(([offset, calendar, time, title, duration]) => {
-        const day = dateKey(new Date(days[0].getTime() + offset * DAY));
-        if (!time) return { day, calendar, time, title };
-        const start = `${day}T${time}:00+07:00`;
-        const end = new Date(Date.parse(start) + duration * MINUTE).toISOString();
-        return { day, calendar, time, title, start, end };
+      return days.flatMap(date => {
+        const day = dateKey(date);
+        const weekdayIndex = (date.getUTCDay() + 6) % 7;
+        return entries.filter(([index]) => index === weekdayIndex).map(([, calendar, time, title, duration]) => {
+          if (!time) return { day, calendar, time, title };
+          const start = `${day}T${time}:00+07:00`;
+          const end = new Date(Date.parse(start) + duration * MINUTE).toISOString();
+          return { day, calendar, time, title, start, end };
+        });
       });
     }
 
@@ -535,12 +530,11 @@
       document.querySelector('#heading').textContent = monthYear.format(today);
       document.querySelector('#range').textContent = rangeDate.formatRange(days[0], days[6]);
       const todayKey = dateKey(today);
-      week.style.setProperty('--week-columns', days.map(day =>
-        dateKey(day) === todayKey ? 'minmax(0, 2fr)' : 'minmax(0, 1fr)').join(' '));
-      week.replaceChildren(...days.map((day, index) => {
+      week.replaceChildren(...days.map(day => {
         const dayKey = dateKey(day);
         const current = dayKey === todayKey;
-        const column = element('article', current ? 'day today' : index >= 5 ? 'day weekend' : 'day');
+        const weekend = day.getUTCDay() === 0 || day.getUTCDay() === 6;
+        const column = element('article', current ? 'day today' : weekend ? 'day weekend' : 'day');
         if (current) column.setAttribute('aria-current', 'date');
         const head = element('h2', 'day-head');
         const date = element('span', 'date', String(day.getUTCDate()));
@@ -596,19 +590,21 @@
       if (minute === renderedMinute && !force) return;
 
       renderedMinute = minute;
-      const days = daysOfWeek(today);
-      const currentWeek = dateKey(days[0]);
+      const days = centeredDays(today);
+      const firstDay = dateKey(days[0]);
+      const previousStart = dateKey(new Date(days[0].getTime() - DAY));
       const sample = !livePage || snapshot?.mode === 'sample';
-      const data = snapshot?.weekStart === currentWeek ? snapshot : undefined;
+      // The previous snapshot includes the extra day needed to paint the new range at midnight.
+      const data = [firstDay, previousStart].includes(snapshot?.weekStart) ? snapshot : undefined;
       const complete = sample || (data && Object.values(data.sources).every(source => ['synced', 'stale'].includes(source.state)));
-      const events = sample ? sampleEvents(days) : [...(data?.events ?? []), ...(data?.nextDayEvents ?? [])];
+      const events = sample ? sampleEvents(days) : [...(data?.events ?? []),
+        ...(data?.weekStart === previousStart ? data.nextDayEvents ?? [] : [])];
       if (key === renderedDay && !force) {
         week.querySelector('.today-body').replaceWith(renderTimeline(key, minute, events, complete));
       } else {
         renderWeek(today, days, minute, events, complete);
       }
-      if (!sample && renderedWeek && renderedWeek !== currentWeek) refreshEvents();
-      renderedWeek = currentWeek;
+      if (!sample && renderedDay && renderedDay !== key) refreshEvents();
       renderedDay = key;
       status.textContent = livePage ? syncStatus(snapshot) : 'Sample events';
     }

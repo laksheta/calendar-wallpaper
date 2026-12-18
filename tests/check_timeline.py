@@ -115,24 +115,26 @@ def check_midnight(page):
         if route.request.url.endswith("/api/week"):
             new_week = page.evaluate("new Date().toISOString()") >= "2026-12-20T17:00:00.000Z"
             route.fulfill(json={
-                "mode": "live", "weekStart": monday if new_week else "2026-12-14",
+                "mode": "live", "weekStart": "2026-12-18" if new_week else "2026-12-17",
                 "sources": {"personal": {"state": "synced", "updated": midnight["start"]},
                             "c-l": {"state": "synced", "updated": midnight["start"]}},
-                "events": [continued, early] if new_week else [midnight],
-                "nextDayEvents": [] if new_week else [continued, early],
+                "events": [midnight, continued, early],
+                "nextDayEvents": [],
             })
         else:
             route.fulfill(path=HTML, content_type="text/html")
 
     page.route("http://127.0.0.1:6876/**", serve)
     page.goto("http://127.0.0.1:6876/")
-    expect(page.locator(".today .day-label")).to_have_text("Sun")
+    expect(page.locator(".day-label")).to_have_text(["Thu", "Fri", "Sat", "Sun", "Mon", "Tue", "Wed"])
+    expect(page.locator(".day").nth(3)).to_have_attribute("aria-current", "date")
     expect(page.locator(".timeline-range")).to_have_text("23:40–05:40")
     expect(page.locator(".timeline-event", has_text="Overnight event")).to_have_count(1)
     expect(page.locator(".timeline-event", has_text="Monday event")).to_have_count(1)
 
     set_time(page, "2026-12-21T00:05:00+07:00")
-    expect(page.locator(".today .day-label")).to_have_text("Mon")
+    expect(page.locator(".day-label")).to_have_text(["Fri", "Sat", "Sun", "Mon", "Tue", "Wed", "Thu"])
+    expect(page.locator(".day").nth(3)).to_have_attribute("aria-current", "date")
     expect(page.locator(".timeline-event", has_text="Overnight event")).to_have_count(1)
     expect(page.locator(".timeline-event", has_text="Monday event")).to_have_count(1)
 

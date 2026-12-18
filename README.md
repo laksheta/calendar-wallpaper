@@ -1,6 +1,6 @@
 # Calendar Wallpaper
 
-A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. It shows Monday through Sunday in WIB (`Asia/Jakarta`), with a rolling six-hour timeline for today and distinct colors for Personal and `c-l`.
+A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. Today stays in the center, with the previous three days on the left and the next three on the right. Today's six-hour timeline runs in WIB (`Asia/Jakarta`), with distinct colors for Personal and `c-l`.
 
 ![Calendar Wallpaper in Edge with Thursday’s six-hour timeline and all 14 Friday events visible](visuals/week-view.png)
 

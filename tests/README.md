@@ -4,12 +4,12 @@
 
 ## First milestone
 
-Display a read-only Monday–Sunday week with example events in WIB. The sample should run from a single local HTML file.
+Display a read-only seven-day view centered on Today with example events in WIB. The sample should run from a single local HTML file.
 
 | Check | Expected result | Actual result |
 | --- | --- | --- |
 | Open `app/index.html` in Edge. | Seven days, a timeline for today, and separate calendar colors. The view fits a laptop viewport without scrolling. | Passed on Windows in Microsoft Edge with Playwright at 1440×900, 1366×768, 1280×720, and 1024×576. The README shows the 1440×900 render. |
-| Advance the clock across Sunday midnight in Jakarta. | Today moves from Sunday to Monday and the calendar shows the new week. The WIB clock ignores the browser's local time zone. | Passed in Edge with a Los Angeles browser time zone and a simulated WIB week boundary on 21 December 2026. |
+| Advance the clock across Sunday midnight in Jakarta. | The center column changes from Sunday to Monday, and all seven dates advance by one day. The WIB clock ignores the browser's local time zone. | Passed in Edge with a Los Angeles browser time zone and a simulated WIB date change. |
 | [Import the HTML into Lively](../docs/setup.md) and press **Win+D**. Open and minimize a normal window. | Calendar sits behind desktop icons and normal windows. It remains visible when showing the desktop. | Pending on a Windows desktop with Lively installed. |
 
 Browser checks ran on 17 December 2026.
@@ -23,7 +23,7 @@ Run the Edge check with synthetic events from the repository root. Playwright is
 .\.venv\Scripts\python.exe tests\check_timeline.py
 ```
 
-Passed on 17 December 2026. Event heights matched their durations, overlapping events sat side by side, and all-day events stayed above the scale. Moving the simulated clock brought a later event onto the timeline, removed a finished event, and clipped an ongoing event to the remaining time. The timeline showed Monday events on Sunday night and highlighted Monday when the Jakarta week changed.
+Event heights matched their durations, overlapping events sat side by side, and all-day events stayed above the scale. Moving the simulated clock brought a later event onto the timeline, removed a finished event, and clipped an ongoing event to the remaining time. The timeline showed Monday events on Sunday night and kept Today centered when the Jakarta date changed.
 
 The same check fit all 40 events in a synthetic Friday into equal-height cards at 1440×900, 1280×720, and 1024×576 without scrolling. The last event remained inside its day column. Advancing the clock on Thursday left Friday's cards in place.
 

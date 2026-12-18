@@ -96,30 +96,33 @@ STATUS:CANCELLED""",
             ("Stand-up", "2026-12-18", "09:00"),
         })
 
-    def test_wib_week_rollover(self):
-        before = datetime.fromisoformat("2026-12-20T16:59:59+00:00")
-        after = datetime.fromisoformat("2026-12-20T17:00:00+00:00")
-        self.assertEqual(sync.week_start(before), date(2026, 12, 14))
-        self.assertEqual(sync.week_start(after), date(2026, 12, 21))
+    def test_wib_range_rolls_at_midnight_on_any_day(self):
+        before = datetime.fromisoformat("2026-12-31T16:59:59+00:00")
+        after = datetime.fromisoformat("2026-12-31T17:00:00+00:00")
+        self.assertEqual(sync.range_start(before), date(2026, 12, 28))
+        self.assertEqual(sync.range_start(after), date(2026, 12, 29))
 
 
 class LocalSyncTests(unittest.TestCase):
-    def test_sunday_timeline_can_read_monday_events(self):
+    def test_snapshot_preserves_events_on_both_sides_of_midnight_rollover(self):
         feeds = sync.CalendarSync({"personal": "one"})
-        monday = sync.week_start(datetime.now(sync.WIB))
-        next_monday = (monday + sync.WEEK).strftime("%Y%m%d")
-        data = feed(f"UID:next\nDTSTART:{next_monday}T180000\nDURATION:PT1H\nSUMMARY:Monday event")
+        now = datetime.now(sync.WIB)
+        start = sync.range_start(now)
+        extra_day = (start + sync.WEEK).strftime("%Y%m%d")
+        past_day = start.strftime("%Y%m%d")
+        data = feed(f"UID:past\nDTSTART;VALUE=DATE:{past_day}\nSUMMARY:Past event",
+                    f"UID:next\nDTSTART:{extra_day}T180000\nDURATION:PT1H\nSUMMARY:Upcoming event")
         with patch.object(sync, "download_feed", return_value=data):
             feeds.refresh()
-        sunday = datetime.combine(monday + 6 * sync.DAY, datetime.min.time(), sync.WIB)
-        snapshot = feeds.snapshot(sunday)
-        self.assertEqual(snapshot["events"], [])
-        self.assertEqual([card["title"] for card in snapshot["nextDayEvents"]], ["Monday event"])
+        snapshot = feeds.snapshot(now)
+        self.assertEqual([card["title"] for card in snapshot["events"]], ["Past event"])
+        self.assertEqual([card["title"] for card in snapshot["nextDayEvents"]], ["Upcoming event"])
+        self.assertEqual([card["title"] for card in feeds.snapshot(now + sync.DAY)["events"]], ["Upcoming event"])
 
     def test_replaces_events_and_keeps_other_feed_on_failure(self):
         feeds = sync.CalendarSync({"personal": "one", "c-l": "two"})
         now = datetime.now(sync.WIB)
-        day = sync.week_start(now).strftime("%Y%m%d")
+        day = sync.range_start(now).strftime("%Y%m%d")
         personal = feed(f"UID:one\nDTSTART;VALUE=DATE:{day}\nSUMMARY:Personal event")
         work = feed(f"UID:two\nDTSTART;VALUE=DATE:{day}\nSUMMARY:Work event")
         with patch.object(sync, "download_feed", side_effect=[personal, work, feed(), OSError("secret URL")]):

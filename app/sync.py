@@ -53,9 +53,8 @@ def load_config(path):
     return config
 
 
-def week_start(now):
-    today = now.astimezone(WIB).date()
-    return today - timedelta(days=today.weekday())
+def range_start(now):
+    return now.astimezone(WIB).date() - 3 * DAY
 
 
 def download_feed(url):
@@ -114,7 +113,7 @@ class CalendarSync:
         self.lock = Lock()
 
     def refresh(self):
-        start = week_start(datetime.now(WIB))
+        start = range_start(datetime.now(WIB))
         end = start + 2 * WEEK
         for key, url in self.urls.items():
             try:
@@ -138,20 +137,20 @@ class CalendarSync:
             stop.wait(SYNC_SECONDS)
 
     def snapshot(self, now):
-        start = week_start(now)
-        first_day, next_week = start.isoformat(), (start + WEEK).isoformat()
+        start = range_start(now)
+        first_day, extra_day = start.isoformat(), (start + WEEK).isoformat()
         with self.lock:
             states = {}
             for key, value in self.sources.items():
                 state = value["state"] if start < value.get("until", date.max) else "unavailable"
                 states[key] = {"state": state, "updated": value["updated"]}
             events = [event for source in self.sources.values() for event in source["events"]
-                      if first_day <= event["day"] <= next_week]
+                      if first_day <= event["day"] <= extra_day]
         events.sort(key=lambda event: (event["day"], event["time"] != "", event["time"] != "Continues",
                                        event["time"], event["title"].casefold()))
         return {"mode": "live" if self.urls else "sample", "weekStart": first_day, "sources": states,
-                "events": [event for event in events if event["day"] < next_week],
-                "nextDayEvents": [event for event in events if event["day"] == next_week]}
+                "events": [event for event in events if event["day"] < extra_day],
+                "nextDayEvents": [event for event in events if event["day"] == extra_day]}
 
 
 class WallpaperHandler(BaseHTTPRequestHandler):
