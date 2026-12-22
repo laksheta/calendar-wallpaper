@@ -56,3 +56,9 @@ Continue editing events in Google Calendar. The sync process fetches both feeds 
 3. Sign out and back in, then press **Win+D**. If the wallpaper is missing, check `app/.local/sync.log` and confirm the local page opens in Edge. If the log says Lively was not found, open Lively from Start and check that its Start menu entry is named **Lively Wallpaper**.
 
 To remove automatic startup, open **Win+R → `shell:startup`** and delete **Calendar Wallpaper**. For the standalone sample, use the **Lively Wallpaper** toggle under **Windows Settings → Apps → Startup**. [Microsoft's guide to startup apps](https://support.microsoft.com/en-us/windows/experience/startup-boot/configure-startup-applications-in-windows)
+
+## Fix wallpaper flicker
+
+If the calendar briefly disappears, Windows shows the next background picture, and the calendar comes back, check whether Windows is running a desktop slideshow. On the laptop where this was observed, Lively's logs showed its desktop layer being recreated every 30 minutes, matching the Windows slideshow interval. Updating calendar events only redraws the page inside that layer.
+
+Open **Windows Settings → Personalization → Background**. Under **Personalize your background**, switch from **Slideshow** to **Picture** or **Solid color** to stop Windows from rotating the background underneath Lively. A dark picture or solid color close to the calendar's background can make brief transitions less noticeable when Lively starts. [Microsoft's background settings guide](https://support.microsoft.com/en-us/windows/experience/personalization/change-the-desktop-background-in-windows)

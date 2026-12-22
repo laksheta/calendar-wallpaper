@@ -32,6 +32,7 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. Today sta
 ## Project files
 
 - [Sample preview, Google Calendar sync, and Windows sign-in setup](docs/setup.md)
+- [Troubleshoot wallpaper flicker](docs/setup.md#fix-wallpaper-flicker)
 - [Wallpaper HTML](app/index.html)
 - [Local sync program](app/sync.py)
 - [Validation plan and results](tests/README.md)
