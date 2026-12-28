@@ -36,3 +36,8 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. Today sta
 - [Wallpaper HTML](app/index.html)
 - [Local sync program](app/sync.py)
 - [Validation plan and results](tests/README.md)
+
+---
+
+**Created by** kl · [krishnalaksheta@gmail.com](mailto:krishnalaksheta@gmail.com)  
+**Generated with** AI: Codex (OpenAI)
