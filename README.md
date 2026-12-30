@@ -40,4 +40,4 @@ A free, read-only Lively Wallpaper agenda for your Windows 11 desktop. Today sta
 ---
 
 **Created by** kl · [krishnalaksheta@gmail.com](mailto:krishnalaksheta@gmail.com)  
-**Generated with** AI: Codex (OpenAI)
+**Generated with** AI: Codex (OpenAI), Gemini (Google)
